@@ -3,149 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BAS-Kontoplan AI</title>
+    <title>AI Bokföringsassistent</title>
     <style>
-        :root {
-            color-scheme: dark;
-
-            --bg-primary: #121212;
-            --bg-secondary: #1e1e1e;
-            --bg-tertiary: #262626;
-            --border: #3a3a3a;
-
-            --text-primary: #ffffff;
-            --text-secondary: #e0e0e0;
-
-            --accent: #4da3ff;
-            --accent-hover: #6bb5ff;
-
-            --user-text: #ffffff;
-            --ai-text: #ffffff;
-            --ai-bg: #1f3a2a;
-        }
-
         body {
-            font-family: sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
             max-width: 800px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-            line-height: 1.6;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-        }
-
-        #chat-window {
-            border: 1px solid var(--border);
-            height: 400px;
-            overflow-y: scroll;
-            padding: 1rem;
-            margin-bottom: 1rem;
-            background: var(--bg-secondary);
+            margin: auto;
+            background: white;
+            padding: 30px;
             border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
 
-        .message {
-            margin-bottom: 1rem;
+        h1, h2 {
+            color: #333;
         }
 
-        .user {
-            color: var(--user-text);
-            font-weight: bold;
-        }
-
-        .ai {
-            color: var(--ai-text);
-            background: var(--ai-bg);
-            padding: 0.5rem;
-            border-radius: 4px;
-            white-space: pre-wrap;
-        }
-
-        #input-area {
-            display: flex;
-            gap: 10px;
-        }
-
-        input {
-            flex-grow: 1;
-            padding: 10px;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            background: var(--bg-tertiary);
-            color: var(--text-primary);
-        }
-
-        input::placeholder {
-            color: var(--text-secondary);
-        }
-
-        button {
-            padding: 10px 20px;
-            background: var(--accent);
-            color: #ffffff;
+        .btn {
+            background-color: #0056b3;
+            color: white;
+            padding: 10px 15px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
+            font-size: 16px;
         }
 
-        button:hover:not(:disabled) {
-            background: var(--accent-hover);
+        .btn:hover {
+            background-color: #004494;
         }
 
-        button:disabled {
-            background: #555555;
-            color: #cccccc;
+        .admin-panel {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
         }
 
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-family: inherit;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .response-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-left: 4px solid #28a745;
+            min-height: 50px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+
+        .loading {
+            color: #666;
+            font-style: italic;
+            display: none;
+        }
     </style>
 </head>
 <body>
 
-<div id="chat-window"></div>
+<div class="container">
+    <h1>Neo4j GraphRAG Bokföring</h1>
 
-<div id="input-area">
-    <input type="text" id="user-input" placeholder="T.ex. Hur bokför jag en ny kontorsstol för 3000kr?">
-    <button id="send-btn">Fråga AI</button>
+    <div class="admin-panel">
+        <h2>Systemadministration</h2>
+        <p>Läs in historiska JSON-transaktioner och bygg vektor-embeddings i Neo4j.</p>
+        <button class="btn" onclick="importTransactions()">Kör transaktionsimport</button>
+        <span id="importStatus" style="margin-left: 10px; color: green; font-weight: bold;"></span>
+    </div>
+
+    <h2>Fråga Redovisningsekonomen</h2>
+    <div class="chat-panel">
+        <label for="prompt">Beskriv fakturan du vill bokföra (t.ex. "Har köpt ett AI-abonnemang från Claude för 200
+            kr")</label>
+        <textarea id="prompt" placeholder="Klistra in fakturatext eller beskrivning här..."></textarea>
+        <button class="btn" onclick="askAgent()">Fråga AI</button>
+
+        <div id="loading" class="loading">Agenten tänker och söker i grafen...</div>
+
+        <h3>Förslag på kontering:</h3>
+        <div id="response" class="response-box">AI-svaret kommer att visas här.</div>
+    </div>
 </div>
 
 <script>
-    const chatWindow = document.getElementById('chat-window');
-    const userInput = document.getElementById('user-input');
-    const sendBtn = document.getElementById('send-btn');
-
-    async function sendMessage() {
-        const text = userInput.value.trim();
-        if (!text) return;
-
-        appendMessage('Du', text, 'user');
-        userInput.value = '';
-        sendBtn.disabled = true;
-
+    async function importTransactions() {
+        const statusEl = document.getElementById('importStatus');
+        statusEl.innerText = "Importerar...";
         try {
-            const response = await fetch('/bas-chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' },
-                body: text
-            });
-            const data = await response.text();
-            appendMessage('AI', data, 'ai');
+            const response = await fetch('/api/import/transactions', {method: 'POST'});
+            if (response.ok) {
+                const data = await response.json();
+                statusEl.innerText = data.message;
+            } else {
+                statusEl.innerText = "Kunde inte importera.";
+                statusEl.style.color = "red";
+            }
         } catch (error) {
-            appendMessage('System', 'Kunde inte nå servern.', 'user');
-        } finally {
-            sendBtn.disabled = false;
+            statusEl.innerText = "Nätverksfel.";
+            statusEl.style.color = "red";
         }
     }
 
-    function appendMessage(sender, text, className) {
-        const div = document.createElement('div');
-        div.className = 'message';
-        div.innerHTML = `<div class="${className}"><strong>${sender}:</strong><br>${text}</div>`;
-        chatWindow.appendChild(div);
-        chatWindow.scrollTop = chatWindow.scrollHeight;
+    async function askAgent() {
+        const prompt = document.getElementById('prompt').value;
+        const responseEl = document.getElementById('response');
+        const loadingEl = document.getElementById('loading');
+
+        if (!prompt) return;
+
+        responseEl.innerHTML = "";
+        loadingEl.style.display = "block";
+
+        try {
+            const response = await fetch('/api/import/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'text/plain'},
+                body: prompt
+            });
+
+            if (!response.ok) {
+                throw new Error(`Serverfel: ${response.status}`);
+            }
+
+            const dto = await response.json();
+
+            // 1. Add the Reasoning block (Collapsible details tag)
+            // 2. Fallback to an empty string if reasoning is undefined
+            const reasoningHtml = dto.reasoning ? `
+            <details style="margin-bottom: 15px; background-color: #f1f5f9; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                <summary style="cursor: pointer; font-weight: bold; color: #475569;">🧠 Visa AI:ns tankeprocess (Reasoning)</summary>
+                <div style="margin-top: 10px; font-size: 0.9em; color: #334155; font-style: italic; line-height: 1.5;">
+                    ${dto.reasoning}
+                </div>
+            </details>
+        ` : '';
+
+            let htmlOutput = `
+        <div class="proposal-container">
+            ${reasoningHtml}
+
+            <p style="font-size: 1.1em;"><strong>Förklaring:</strong><br/> ${dto.explanation}</p>
+
+            <h4 style="margin-top: 20px;">Föreslagen Kontering:</h4>
+            <table border="1" style="border-collapse: collapse; width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="text-align: left; padding: 8px; background-color: #f8f9fa;">Typ</th>
+                        <th style="text-align: left; padding: 8px; background-color: #f8f9fa;">Konto</th>
+                        <th style="text-align: right; padding: 8px; background-color: #f8f9fa;">Belopp</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            if (dto.rows && dto.rows.length > 0) {
+                dto.rows.forEach(row => {
+                    const isDebit = row.type.toUpperCase() === 'DEBIT';
+                    const typeColor = isDebit ? '#16a34a' : '#dc2626'; // Softer green/red
+
+                    if (isDebit) {
+                        totalDebit += row.amount;
+                    } else {
+                        totalCredit += row.amount;
+                    }
+
+                    htmlOutput += `
+                <tr>
+                    <td style="padding: 8px; color: ${typeColor}; font-weight: bold;">${row.type}</td>
+                    <td style="padding: 8px;">${row.accountNumber}</td>
+                    <td style="padding: 8px; text-align: right;">${row.amount.toFixed(2)} kr</td>
+                </tr>
+            `;
+                });
+            } else {
+                htmlOutput += `<tr><td colspan="3" style="padding: 8px; text-align: center;">Inga rader genererades.</td></tr>`;
+            }
+
+            const balanceDiff = Math.abs(totalDebit - totalCredit);
+            const isBalanced = balanceDiff < 0.01; // Handle floating point math issues
+
+            htmlOutput += `
+                </tbody>
+                <tfoot style="background-color: #f8f9fa; font-weight: bold;">
+                    <tr>
+                        <td colspan="2" style="padding: 8px; text-align: right;">Summa Debet:</td>
+                        <td style="padding: 8px; text-align: right; color: #16a34a;">${totalDebit.toFixed(2)} kr</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 8px; text-align: right;">Summa Kredit:</td>
+                        <td style="padding: 8px; text-align: right; color: #dc2626;">${totalCredit.toFixed(2)} kr</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 8px; text-align: right;">Balans (diff):</td>
+                        <td style="padding: 8px; text-align: right; color: ${isBalanced ? 'black' : 'red'};">
+                            ${balanceDiff.toFixed(2)} kr
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        `;
+
+            responseEl.innerHTML = htmlOutput;
+
+        } catch (error) {
+            console.error("Fetch error:", error);
+            responseEl.innerHTML = "<p style='color: red;'>Ett fel uppstod vid kommunikation med AI-agenten.</p>";
+        } finally {
+            loadingEl.style.display = "none";
+        }
     }
 
-    sendBtn.addEventListener('click', sendMessage);
-    userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
 </script>
+
 </body>
 </html>

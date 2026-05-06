@@ -3693,6 +3693,11 @@
                 "children": []
               },
               {
+                "code": "2493",
+                "name": "Kortköp",
+                "metadata": ["marko"]
+              },
+              {
                 "code": "2499",
                 "name": "Andra övriga kortfristiga skulder",
                 "metadata": [],
