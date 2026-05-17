@@ -30,15 +30,24 @@ public class Neo4jTransactionRepository {
             MERGE (t:Transaction {id: $id})
             SET t.description = $description,
                 t.date = $date,
+                t.type = $type,
+                t.totalAmount = $totalAmount,
                 t.textEmbedding = $embedding
             
-            WITH t
-            UNWIND $rows AS row
-            CREATE (r:Bokforingsrad {
-                id: randomUUID(),
-                amount: row.amount,
-                type: row.type
-            })
+            CALL {
+                WITH t
+                MERGE (s:Supplier {name: $supplierName})
+                MERGE (t)-[:FROM_SUPPLIER]->(s)
+            }
+            
+            WITH t, $rows as rows
+            UNWIND range(0, size(rows)-1) AS i
+            WITH t, rows[i] as row, i
+            
+            MERGE (r:Bokforingsrad {id: t.id + "-" + toString(i + 1)})
+            SET r.amount = row.amount,
+                r.type = row.type
+            
             MERGE (a:Account {id: row.accountId})
             
             MERGE (t)-[:HAS_ROW]->(r)
@@ -49,14 +58,17 @@ public class Neo4jTransactionRepository {
         parameters.put("id", tx.id());
         parameters.put("description", tx.description());
         parameters.put("date", tx.date());
+        parameters.put("type", tx.type());
+        parameters.put("totalAmount", tx.totalAmount());
+        parameters.put("supplierName", tx.supplierName()); //nullable
         parameters.put("embedding", embedding.vectorAsList());
 
-        var raderList = tx.rows().stream().map(r -> Map.of(
+        var rowsList = tx.accountingRows().stream().map(r -> Map.of(
                 "accountId", year + "_" + r.accountNumber(),
                 "amount", r.amount(),
                 "type", r.type()
         )).toList();
-        parameters.put("rows", raderList);
+        parameters.put("rows", rowsList);
 
         try (Session session = neo4jDriver.session()) {
             session.run(cypher, parameters);

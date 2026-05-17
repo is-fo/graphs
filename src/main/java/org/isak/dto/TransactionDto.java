@@ -5,6 +5,9 @@ import java.util.List;
 public record TransactionDto(
         String id,
         String date,
+        String type,
+        String supplierName,
         String description,
-        List<BokforingsradDto> rows
+        Double totalAmount,
+        List<BokforingsradDto> accountingRows
 ) {}
