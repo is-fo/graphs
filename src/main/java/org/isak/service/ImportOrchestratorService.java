@@ -10,7 +10,7 @@ import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.isak.ai.AccountAiService;
-import org.isak.cache.AccountCache;
+import org.isak.entity.AccountCache;
 import org.isak.dto.BasAccountDto;
 import org.isak.repository.Neo4jAccountRepository;
 

@@ -1,6 +1,0 @@
-{
-  "1240": "REGEL Bilar: Får endast användas för bilar och transportmedel som ägs av företaget. Leasingbilar bokförs normalt inte här utan som en löpande kostnad.",
-  "12": "REGEL Inventarier: Får ENDAST användas om inköpspriset exkl. moms överstiger ett halvt prisbasbelopp (för inkomståret) OCH har en ekonomisk livslängd på minst 3 år. Annars: använd konto 5410.",
-  "54": "REGEL Förbrukningsinventarier: Används för inventarier (t.ex. datorer, telefoner, möbler) där inköpspriset understiger ett halvt prisbasbelopp ELLER har en livslängd under 3 år (direktavdrag).",
-  "4531": "REGEL Tjänsteköp utanför EU: Vid användning av detta konto MÅSTE även beräknad utgående och ingående moms bokföras (vanligtvis 2614 och 2645)."
-}

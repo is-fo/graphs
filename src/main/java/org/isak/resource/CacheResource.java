@@ -4,7 +4,7 @@ import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.isak.cache.AccountCache;
+import org.isak.entity.AccountCache;
 
 @Path("/admin/cache")
 @Produces(MediaType.APPLICATION_JSON)
