@@ -2,7 +2,7 @@ package org.isak.dto;
 
 import java.util.List;
 
-public record TransactionDto(
+public record ImportedTransactionDto(
         String id,
         String date,
         String type,

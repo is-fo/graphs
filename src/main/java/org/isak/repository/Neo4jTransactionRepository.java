@@ -4,7 +4,7 @@ import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.isak.dto.TransactionDto;
+import org.isak.dto.ImportedTransactionDto;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Session;
 
@@ -20,7 +20,7 @@ public class Neo4jTransactionRepository {
     @Inject
     EmbeddingModel embeddingModel;
 
-    public void saveExampleTransaction(TransactionDto tx) {
+    public void saveExampleTransaction(ImportedTransactionDto tx) {
         Embedding embedding = embeddingModel.embed(tx.description()).content();
 
         String safeDate = (tx.date() != null && tx.date().length() >= 4) ? tx.date() : "2025-01-01";

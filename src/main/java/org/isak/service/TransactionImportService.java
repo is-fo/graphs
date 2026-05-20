@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.isak.dto.TransactionDto;
+import org.isak.dto.ImportedTransactionDto;
 import org.isak.repository.Neo4jTransactionRepository;
 
 import java.nio.file.Files;
@@ -44,9 +44,9 @@ public class TransactionImportService {
     private void importFile(Path filePath) {
         try {
             Log.infof("Läser in fil: %s", filePath.getFileName());
-            List<TransactionDto> transactions = mapper.readValue(filePath.toFile(), new TypeReference<>() {});
+            List<ImportedTransactionDto> transactions = mapper.readValue(filePath.toFile(), new TypeReference<>() {});
 
-            for (TransactionDto tx : transactions) {
+            for (ImportedTransactionDto tx : transactions) {
                 repository.saveExampleTransaction(tx);
             }
             Log.infof("Importerade %d transaktioner från %s", transactions.size(), filePath.getFileName());
